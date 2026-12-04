@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alinalca — Planillas</title>
+  <style>
+    :root {
+      --bg: #f6f6f7;
+      --paper: #ffffff;
+      --ink: #111111;
+      --muted: #6b7280;
+      --line-ui: #e5e7eb;
+      --line-sheet: #111111;
+      --focus-bg: #f3f4f6;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 210mm;
+      margin: 24px auto 48px;
+      padding: 0 14px;
+    }
+
+    /* ================= NAVEGACIÓN MINIMALISTA ================= */
+    .tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--line-ui);
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 8px 14px;
+      margin-bottom: -1px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .tab-btn:hover:not(:disabled):not(.active) {
+      color: var(--ink);
+    }
+
+    .tab-btn.active {
+      color: var(--ink);
+      font-weight: 600;
+      border-bottom-color: var(--ink);
+    }
+
+    .tab-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* ================= PANELES Y HOJA ================= */
+    .format-panel {
+      display: none;
+    }
+
+    .format-panel.active {
+      display: block;
+    }
+
+    .sheet {
+      background: var(--paper);
+      padding: 12mm 12mm 14mm;
+      border: 1px solid var(--line-ui);
+      border-radius: 4px;
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 12px;
+    }
+
+    .company-brand {
+      display: flex;
+      flex-direction: column;
+      line-height: 1;
+    }
+
+    .company-logo {
+      font-family: "Arial Black", "Segoe UI", Arial, sans-serif;
+      font-size: 30px;
+      font-weight: 900;
+      letter-spacing: -0.8px;
+      color: var(--ink);
+      line-height: 0.95;
+    }
+
+    .company-sub {
+      font-size: 9px;
+      font-weight: 600;
+      color: #222222;
+      margin-top: 3px;
+      letter-spacing: 0.2px;
+    }
+
+    .sheet-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--ink);
+      text-align: right;
+    }
+
+    /* ================= TABLA LIMPIA ================= */
+    .sheet-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      border: 1.5px solid var(--line-sheet);
+      font-size: 13px;
+    }
+
+    .sheet-table th,
+    .sheet-table td {
+      border: 1px solid var(--line-sheet);
+      padding: 0;
+      vertical-align: middle;
+      color: var(--ink);
+    }
+
+    /* Columnas Formato 1 */
+    .f1-col-material { width: 40%; }
+    .f1-col-unidad   { width: 13%; }
+    .f1-col-cantidad { width: 19%; }
+    .f1-col-obs      { width: 28%; }
+
+    /* Columnas Formato 2 */
+    .f2-col-producto   { width: 50%; }
+    .f2-col-solicitada { width: 25%; }
+    .f2-col-producida  { width: 25%; }
+
+    .meta-label {
+      text-align: center;
+      font-weight: 600;
+      font-size: 12.5px;
+      padding: 4px 8px !important;
+    }
+
+    .meta-label-left {
+      text-align: left;
+      font-weight: 600;
+      font-size: 12.5px;
+      padding: 4px 8px !important;
+    }
+
+    .meta-cell {
+      text-align: center;
+      padding: 1px 4px !important;
+    }
+
+    .table-head-row th {
+      text-align: center;
+      font-weight: 700;
+      font-size: 12.5px;
+      padding: 5px 6px !important;
+      border-top: 1.5px solid var(--line-sheet);
+      border-bottom: 1.5px solid var(--line-sheet);
+    }
+
+    .product-row:hover {
+      background: #fafafa;
+    }
+
+    .product-name {
+      padding: 3px 8px !important;
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .product-name-flex {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .product-name-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .section-row td {
+      text-align: center;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+      padding: 4px 8px !important;
+      border-top: 1.4px solid var(--line-sheet);
+      border-bottom: 1.4px solid var(--line-sheet);
+    }
+
+    .footer-total-row td {
+      padding: 5px 8px !important;
+      font-weight: 700;
+      font-size: 12.5px;
+      border-top: 1.5px solid var(--line-sheet);
+    }
+
+    .total-val {
+      text-align: right;
+      padding-right: 10px !important;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ================= CAMPOS DE ENTRADA ================= */
+    .cell-input,
+    .cell-select {
+      width: 100%;
+      min-height: 27px;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--ink);
+      padding: 3px 8px;
+    }
+
+    .cell-select {
+      text-align: center;
+      text-align-last: center;
+      cursor: pointer;
+      padding: 3px 2px;
+    }
+
+    .cell-input:focus,
+    .cell-select:focus {
+      background: var(--focus-bg);
+    }
+
+    .cell-input.center {
+      text-align: center;
+    }
+
+    .cell-input.qty {
+      text-align: right;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      padding-right: 10px;
+    }
+
+    .cell-input.obs {
+      text-align: left;
+      font-size: 12.5px;
+    }
+
+    .btn-remove {
+      border: none;
+      background: none;
+      color: #9ca3af;
+      font-size: 15px;
+      line-height: 1;
+      padding: 0 4px;
+      cursor: pointer;
+    }
+
+    .btn-remove:hover {
+      color: #dc2626;
+    }
+
+    /* ================= AGREGAR FILA DISCRETO ================= */
+    .add-row-form {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .add-row-input {
+      flex: 1;
+      border: none;
+      border-bottom: 1px solid var(--line-ui);
+      background: transparent;
+      padding: 6px 4px;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--ink);
+      outline: none;
+    }
+
+    .add-row-input:focus {
+      border-bottom-color: var(--ink);
+    }
+
+    .add-row-select {
+      border: none;
+      border-bottom: 1px solid var(--line-ui);
+      background: transparent;
+      padding: 6px 4px;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--ink);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .btn-text {
+      background: none;
+      border: none;
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      border-radius: 4px;
+    }
+
+    .btn-text:hover {
+      color: var(--ink);
+      background: #eceef0;
+    }
+
+    /* ================= ACCIONES FINALES ================= */
+    .actions-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .actions-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .check-label input {
+      accent-color: var(--ink);
+      cursor: pointer;
+    }
+
+    .btn-print {
+      background: var(--ink);
+      color: #ffffff;
+      border: none;
+      border-radius: 5px;
+      padding: 10px 24px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .btn-print:hover {
+      opacity: 0.86;
+    }
+
+    .print-only {
+      display: none;
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        margin: 12px auto 32px;
+        padding: 0 10px;
+      }
+      .sheet {
+        padding: 12px 8px;
+      }
+      .company-logo {
+        font-size: 24px;
+      }
+      .sheet-table {
+        font-size: 12px;
+      }
+      .product-name-text {
+        white-space: normal;
+      }
+      .actions-bar {
+        justify-content: flex-end;
+      }
+    }
+
+    /* ================= IMPRESIÓN A4 EMPRESARIAL ================= */
+    @page {
+      size: A4 portrait;
+      margin: 8mm 10mm;
+    }
+
+    @media print {
+      html, body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .no-print,
+      .screen-only,
+      .hide-on-print,
+      .format-panel:not(.active) {
+        display: none !important;
+      }
+
+      .print-only {
+        display: inline !important;
+      }
+
+      .container {
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      .sheet {
+        padding: 0 !important;
+        border: none !important;
+        border-radius: 0 !important;
+      }
+
+      .sheet-header {
+        margin-bottom: 5px;
+      }
+
+      .company-logo {
+        font-size: 25pt;
+      }
+
+      .company-sub {
+        font-size: 7.5pt;
+        margin-top: 2px;
+      }
+
+      .sheet-title {
+        font-size: 9pt;
+      }
+
+      .sheet-table {
+        border: 1.4pt solid #000000;
+        font-size: 9.5pt;
+      }
+
+      .sheet-table th,
+      .sheet-table td {
+        border: 0.75pt solid #000000;
+        color: #000000 !important;
+      }
+
+      .meta-label,
+      .meta-label-left,
+      .meta-cell {
+        padding: 2.5px 6px !important;
+        font-size: 9.5pt;
+      }
+
+      .table-head-row th {
+        padding: 3.5px 6px !important;
+        font-size: 9.5pt;
+        border-top: 1.2pt solid #000000;
+        border-bottom: 1.2pt solid #000000;
+      }
+
+      .product-name {
+        padding: 2px 6px !important;
+        font-size: 9.5pt;
+        line-height: 1.25;
+      }
+
+      .section-row td {
+        padding: 3px 6px !important;
+        font-size: 9.5pt;
+        border-top: 1.2pt solid #000000;
+        border-bottom: 1.2pt solid #000000;
+      }
+
+      .footer-total-row td {
+        padding: 3px 6px !important;
+        font-size: 9.5pt;
+        border-top: 1.2pt solid #000000;
+      }
+
+      .cell-input {
+        min-height: 0;
+        padding: 1.5px 6px;
+        font-size: 9.5pt;
+        line-height: 1.25;
+        background: transparent !important;
+      }
+
+      .cell-input::placeholder {
+        color: transparent !important;
+      }
+
+      .unit-cell {
+        text-align: center;
+        font-size: 9.5pt;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="container">
+
+    <!-- PESTAÑAS MINIMALISTAS (NO SE IMPRIMEN) -->
+    <nav class="tabs no-print" aria-label="Formatos">
+      <button type="button" class="tab-btn active" data-target="formato1">Mercancía / Materiales</button>
+      <button type="button" class="tab-btn" data-target="formato2">Producción</button>
+      <button type="button" class="tab-btn" disabled>Formato 3</button>
+    </nav>
+
+    <!-- ================================================================= -->
+    <!-- FASE 1: MERCANCÍA / MATERIALES                                    -->
+    <!-- ================================================================= -->
+    <section id="formato1" class="format-panel active">
+      <div class="sheet">
+        <div class="sheet-header">
+          <div class="company-brand">
+            <span class="company-logo">Alinalca</span>
+            <span class="company-sub">Alimentos Natural Life C.A &nbsp; J-30780820-9</span>
+          </div>
+          <div class="sheet-title">Lista de Mercancía / Materiales</div>
+        </div>
+
+        <table class="sheet-table">
+          <colgroup>
+            <col class="f1-col-material" />
+            <col class="f1-col-unidad" />
+            <col class="f1-col-cantidad" />
+            <col class="f1-col-obs" />
+          </colgroup>
+
+          <tbody>
+            <tr>
+              <td colspan="2" class="meta-label">Fecha:</td>
+              <td class="meta-label">Día:</td>
+              <td class="meta-label">Hora:</td>
+            </tr>
+            <tr>
+              <td colspan="2" class="meta-cell">
+                <input type="date" id="f1Fecha" class="cell-input center screen-only" aria-label="Fecha" />
+                <span id="f1FechaPrint" class="print-only"></span>
+              </td>
+              <td class="meta-cell">
+                <input type="text" id="f1Dia" class="cell-input center" placeholder="LUNES" aria-label="Día" />
+              </td>
+              <td class="meta-cell">
+                <input type="text" id="f1Hora" class="cell-input center" value="7:00:00 a. m." aria-label="Hora" />
+              </td>
+            </tr>
+            <tr>
+              <td colspan="2" class="meta-label-left">Jefe de Producción:</td>
+              <td class="meta-cell">
+                <input type="text" id="f1JefeNombre" class="cell-input center" value="Jackeline Paz" aria-label="Jefe de Producción" />
+              </td>
+              <td class="meta-cell">
+                <input type="text" id="f1JefeCedula" class="cell-input center" value="11,607,349" aria-label="Cédula Jefe de Producción" />
+              </td>
+            </tr>
+            <tr>
+              <td colspan="2" class="meta-label-left">Supervisor de Producción:</td>
+              <td class="meta-cell">
+                <input type="text" id="f1SupervisorNombre" class="cell-input center" value="" placeholder="Nombre" aria-label="Supervisor de Producción" />
+              </td>
+              <td class="meta-cell">
+                <input type="text" id="f1SupervisorCedula" class="cell-input center" value="" placeholder="Cédula" aria-label="Cédula Supervisor de Producción" />
+              </td>
+            </tr>
+
+            <tr class="table-head-row">
+              <th>Producto / Material</th>
+              <th>Unidad</th>
+              <th>Cantidad que vino</th>
+              <th>Observaciones</th>
+            </tr>
+          </tbody>
+
+          <tbody id="f1Body"></tbody>
+
+          <tfoot>
+            <tr class="footer-total-row">
+              <td colspan="2">Total</td>
+              <td class="total-val" id="f1TotalCell">0</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <form class="add-row-form no-print" id="f1AddForm">
+          <input type="text" id="f1NuevoMaterial" class="add-row-input" placeholder="+ Agregar material..." autocomplete="off" />
+          <select id="f1NuevaUnidad" class="add-row-select" aria-label="Unidad">
+            <option value="Kg">Kg</option>
+            <option value="Cestas">Cestas</option>
+            <option value="Sacos">Sacos</option>
+            <option value="Bultos">Bultos</option>
+            <option value="Unid.">Unid.</option>
+            <option value="Atados">Atados</option>
+          </select>
+          <button type="submit" class="btn-text">Agregar</button>
+        </form>
+      </div>
+
+      <div class="actions-bar no-print">
+        <div class="actions-left">
+          <label class="check-label">
+            <input type="checkbox" id="f1SoloConCantidad" />
+            Solo imprimir con cantidad
+          </label>
+          <button type="button" class="btn-text" id="f1BtnLimpiar">Limpiar</button>
+        </div>
+        <button type="button" class="btn-print" id="f1BtnImprimir">Imprimir</button>
+      </div>
+    </section>
+
+    <!-- ================================================================= -->
+    <!-- FORMATO 2: PRODUCCIÓN (REFERENCIA ORIGINAL)                       -->
+    <!-- ================================================================= -->
+    <section id="formato2" class="format-panel">
+      <div class="sheet">
+        <div class="sheet-header">
+          <div class="company-brand">
+            <span class="company-logo">Alinalca</span>
+            <span class="company-sub">Alimentos Natural Life C.A &nbsp; J-30780820-9</span>
+          </div>
+          <div class="sheet-title">Control de Producción</div>
+        </div>
+
+        <table class="sheet-table">
+          <colgroup>
+            <col class="f2-col-producto" />
+            <col class="f2-col-solicitada" />
+            <col class="f2-col-producida" />
+          </colgroup>
+
+          <tbody>
+            <tr>
+              <td class="meta-label">Fecha:</td>
+              <td class="meta-label">Día:</td>
+              <td class="meta-label">Hora:</td>
+            </tr>
+            <tr>
+              <td class="meta-cell">
+                <input type="date" id="f2Fecha" class="cell-input center screen-only" aria-label="Fecha" />
+                <span id="f2FechaPrint" class="print-only"></span>
+              </td>
+              <td class="meta-cell">
+                <input type="text" id="f2Dia" class="cell-input center" placeholder="LUNES" aria-label="Día" />
+              </td>
+              <td class="meta-cell">
+                <input type="text" id="f2Hora" class="cell-input center" value="7:00:00 a. m." aria-label="Hora" />
+              </td>
+            </tr>
+            <tr>
+              <td class="meta-label-left">Jefe de Producción:</td>
+              <td class="meta-cell">
+                <input type="text" id="f2JefeNombre" class="cell-input center" value="Jackeline Paz" aria-label="Jefe de Producción" />
+              </td>
+              <td class="meta-cell">
+                <input type="text" id="f2JefeCedula" class="cell-input center" value="11,607,349" aria-label="Cédula Jefe de Producción" />
+              </td>
+            </tr>
+            <tr>
+              <td class="meta-label-left">Supervisor de Producción:</td>
+              <td class="meta-cell">
+                <input type="text" id="f2SupervisorNombre" class="cell-input center" value="" placeholder="Nombre" aria-label="Supervisor de Producción" />
+              </td>
+              <td class="meta-cell">
+                <input type="text" id="f2SupervisorCedula" class="cell-input center" value="" placeholder="Cédula" aria-label="Cédula Supervisor de Producción" />
+              </td>
+            </tr>
+
+            <tr class="table-head-row">
+              <th>Producto</th>
+              <th>Cantidad Solicitada</th>
+              <th>Cantidad Producida</th>
+            </tr>
+          </tbody>
+
+          <tbody id="f2Body"></tbody>
+
+          <tfoot>
+            <tr class="footer-total-row">
+              <td>Total</td>
+              <td class="total-val" id="f2TotalSolicitada">0</td>
+              <td class="total-val" id="f2TotalProducida"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <div class="actions-bar no-print">
+        <div class="actions-left">
+          <button type="button" class="btn-text" id="f2BtnLimpiar">Limpiar</button>
+        </div>
+        <button type="button" class="btn-print" id="f2BtnImprimir">Imprimir</button>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (() => {
+      const STORAGE_F1 = "alinalca_fase1_mercancia_v1";
+      const STORAGE_F2 = "alinalca_formato2_produccion_v1";
+
+      const DIAS_SEMANA = ["DOMINGO", "LUNES", "MARTES", "MIÉRCOLES", "JUEVES", "VIERNES", "SÁBADO"];
+      const UNIDADES = ["Kg", "Cestas", "Sacos", "Bultos", "Unid.", "Atados"];
+
+      const MATERIALES_BASE = [
+        { id: "aji-dulce", name: "Ají Dulce", unit: "Kg" },
+        { id: "ajo", name: "Ajo", unit: "Kg" },
+        { id: "ajo-porro", name: "Ajo Porro", unit: "Kg" },
+        { id: "apio-criollo", name: "Apio Criollo", unit: "Kg" },
+        { id: "acelga", name: "Acelga", unit: "Kg" },
+        { id: "albahaca", name: "Albahaca", unit: "Kg" },
+        { id: "batata", name: "Batata", unit: "Kg" },
+        { id: "cebollin", name: "Cebollín", unit: "Kg" },
+        { id: "cilantro", name: "Cilantro", unit: "Kg" },
+        { id: "cebolla", name: "Cebolla", unit: "Kg" },
+        { id: "coco", name: "Coco", unit: "Unid." },
+        { id: "espinaca", name: "Espinaca", unit: "Kg" },
+        { id: "hierba-buena", name: "Hierba Buena", unit: "Kg" },
+        { id: "lechuga", name: "Lechuga", unit: "Kg" },
+        { id: "maiz-tierno", name: "Maíz Tierno / Jojoto", unit: "Unid." },
+        { id: "papas-mini", name: "Papas Mini", unit: "Kg" },
+        { id: "menta", name: "Menta", unit: "Kg" },
+        { id: "perejil-liso", name: "Perejil Liso", unit: "Kg" },
+        { id: "romero", name: "Romero", unit: "Kg" },
+        { id: "tomate-cherry", name: "Tomate Cherry", unit: "Kg" },
+        { id: "vainita", name: "Vainita", unit: "Kg" },
+        { id: "yuca", name: "Yuca", unit: "Kg" },
+        { id: "rucula", name: "Rúcula", unit: "Kg" }
+      ];
+
+      const CATALOGO_PRODUCCION = [
+        { type: "item", id: "aji-dulce", name: "Ají Dulce (300 gr)" },
+        { type: "item", id: "ajo-pelado", name: "Ajo Pelado (150 gr)" },
+        { type: "item", id: "ajo-porro", name: "Ajo Porro (350 gr)" },
+        { type: "item", id: "apio-criollo", name: "Apio Criollo (500 gr)" },
+        { type: "item", id: "acelga", name: "Acelga (200 gr)" },
+        { type: "item", id: "albahaca", name: "Albahaca (50 gr)" },
+        { type: "item", id: "batata", name: "Batata (500 gr)" },
+        { type: "item", id: "cebollin", name: "Cebollín (150 gr)" },
+        { type: "item", id: "cilantro", name: "Cilantro (50 gr)" },
+        { type: "item", id: "cebolla-p", name: "Cebolla P (500 gr)" },
+        { type: "item", id: "combo-andino", name: "Combo Andino (300 gr)" },
+        { type: "item", id: "combo-criollo", name: "Combo Criollo (300 gr)" },
+        { type: "item", id: "coco", name: "Coco (300 gr)" },
+        { type: "item", id: "espinaca", name: "Espinaca (200 gr)" },
+        { type: "item", id: "hierba-buena", name: "Hierba Buena (40 gr)" },
+        { type: "item", id: "lechuga", name: "Lechuga (500 gr)" },
+        { type: "item", id: "maiz-tierno", name: "Maíz Tierno (3 Unidades)" },
+        { type: "item", id: "papas-mini", name: "Papas Mini (400 gr)" },
+        { type: "item", id: "menta", name: "Menta" },
+        { type: "item", id: "perejil-liso", name: "Perejil Liso (100 gr)" },
+        { type: "item", id: "romero", name: "Romero (40 gr)" },
+        { type: "item", id: "recao-olla", name: "Recao de olla (1 kg)" },
+        { type: "item", id: "tomate-cherry", name: "Tomate Cherry (300 gr)" },
+        { type: "item", id: "vainita", name: "Vainita (350 gr)" },
+        { type: "item", id: "yuca", name: "Yuca (1 kg)" },
+        { type: "item", id: "rucula", name: "Rúcula" },
+        { type: "section", label: "CONUCO" },
+        { type: "item", id: "aji-conuco", name: "Ají Conuco (330 gr)" },
+        { type: "item", id: "cebollin-conuco", name: "Cebollín Conuco (200 gr)" },
+        { type: "item", id: "cilantro-conuco", name: "Cilantro Conuco (80 gr)" },
+        { type: "item", id: "mega-combo-conuco", name: "Mega Combo Conuco (330 gr)" },
+        { type: "item", id: "jojoto-conuco", name: "Jojoto Conuco" },
+        { type: "item", id: "recao-conuco", name: "Recao Conuco (1 kg)" },
+        { type: "item", id: "yuca-conuco", name: "Yuca Conuco (1 kg)" }
+      ];
+
+      let activeFormat = "formato1";
+
+      const getTodayISO = () => {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      };
+
+      const formatDDMMYYYY = (iso) => {
+        if (!iso || !iso.includes("-")) return "";
+        const [y, m, d] = iso.split("-");
+        return `${d}/${m}/${y}`;
+      };
+
+      const getDayName = (iso) => {
+        if (!iso || !iso.includes("-")) return "";
+        const [y, m, d] = iso.split("-").map(Number);
+        return DIAS_SEMANA[new Date(y, m - 1, d).getDay()] || "";
+      };
+
+      const parseNum = (v) => (v ? parseFloat(String(v).trim().replace(",", ".")) : NaN);
+      const formatNum = (n) => (Number.isInteger(n) ? String(n) : String(Number(n.toFixed(2))));
+      const esc = (s) => String(s).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+
+      // Pestañas
+      const tabButtons = document.querySelectorAll(".tab-btn[data-target]");
+      const panels = document.querySelectorAll(".format-panel");
+      tabButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeFormat = btn.dataset.target;
+          tabButtons.forEach((b) => b.classList.toggle("active", b.dataset.target === activeFormat));
+          panels.forEach((p) => p.classList.toggle("active", p.id === activeFormat));
+        });
+      });
+
+      // ==================== FORMATO 1: MERCANCÍA ====================
+      const f1Body = document.getElementById("f1Body");
+      const f1Fecha = document.getElementById("f1Fecha");
+      const f1FechaPrint = document.getElementById("f1FechaPrint");
+      const f1Dia = document.getElementById("f1Dia");
+      const f1Hora = document.getElementById("f1Hora");
+      const f1JefeNombre = document.getElementById("f1JefeNombre");
+      const f1JefeCedula = document.getElementById("f1JefeCedula");
+      const f1SupervisorNombre = document.getElementById("f1SupervisorNombre");
+      const f1SupervisorCedula = document.getElementById("f1SupervisorCedula");
+      const f1TotalCell = document.getElementById("f1TotalCell");
+      const f1SoloConCantidad = document.getElementById("f1SoloConCantidad");
+      const f1AddForm = document.getElementById("f1AddForm");
+      const f1NuevoMaterial = document.getElementById("f1NuevoMaterial");
+      const f1NuevaUnidad = document.getElementById("f1NuevaUnidad");
+
+      let f1Custom = [];
+      let f1Values = {};
+
+      function f1SyncFecha(updateDay = false) {
+        f1FechaPrint.textContent = formatDDMMYYYY(f1Fecha.value);
+        if (updateDay) f1Dia.value = getDayName(f1Fecha.value);
+      }
+
+      function f1Render() {
+        const items = [
+          ...MATERIALES_BASE.map((m) => ({ ...m, custom: false })),
+          ...f1Custom.map((m) => ({ ...m, custom: true }))
+        ];
+
+        const frag = document.createDocumentFragment();
+        items.forEach((item, idx) => {
+          const saved = f1Values[item.id] || {};
+          const unit = saved.unit || item.unit || "Kg";
+          const qty = saved.qty ?? "";
+          const obs = saved.obs ?? "";
+
+          const tr = document.createElement("tr");
+          tr.className = "product-row";
+          tr.innerHTML = `
+            <td class="product-name">
+              <div class="product-name-flex">
+                <span class="product-name-text">${esc(item.name)}</span>
+                ${item.custom ? `<button type="button" class="btn-remove no-print" data-remove="${esc(item.id)}" title="Quitar">&times;</button>` : ""}
+              </div>
+            </td>
+            <td class="unit-cell">
+              <select class="cell-select screen-only f1-unit" data-id="${esc(item.id)}" aria-label="Unidad">
+                ${UNIDADES.map((u) => `<option value="${u}"${u === unit ? " selected" : ""}>${u}</option>`).join("")}
+              </select>
+              <span class="print-only f1-unit-print" data-id="${esc(item.id)}">${esc(unit)}</span>
+            </td>
+            <td>
+              <input type="text" inputmode="decimal" autocomplete="off" class="cell-input qty f1-qty" data-id="${esc(item.id)}" data-col="qty" data-row="${idx}" value="${esc(qty)}" placeholder="0" aria-label="Cantidad de ${esc(item.name)}" />
+            </td>
+            <td>
+              <input type="text" autocomplete="off" class="cell-input obs f1-obs" data-id="${esc(item.id)}" data-col="obs" data-row="${idx}" value="${esc(obs)}" aria-label="Observaciones de ${esc(item.name)}" />
+            </td>
+          `;
+          frag.appendChild(tr);
+        });
+
+        f1Body.innerHTML = "";
+        f1Body.appendChild(frag);
+        f1Recalcular();
+      }
+
+      function f1Recalcular() {
+        const solo = f1SoloConCantidad.checked;
+        let suma = 0;
+        f1Body.querySelectorAll("tr.product-row").forEach((tr) => {
+          const val = parseNum(tr.querySelector(".f1-qty").value);
+          const hasQty = !Number.isNaN(val) && val > 0;
+          if (hasQty) suma += val;
+          tr.classList.toggle("hide-on-print", solo && !hasQty);
+        });
+        f1TotalCell.textContent = formatNum(suma);
+      }
+
+      function f1Guardar() {
+        try {
+          localStorage.setItem(STORAGE_F1, JSON.stringify({
+            fecha: f1Fecha.value,
+            dia: f1Dia.value,
+            hora: f1Hora.value,
+            jefeNombre: f1JefeNombre.value,
+            jefeCedula: f1JefeCedula.value,
+            supervisorNombre: f1SupervisorNombre.value,
+            supervisorCedula: f1SupervisorCedula.value,
+            soloConCantidad: f1SoloConCantidad.checked,
+            customMaterials: f1Custom,
+            values: f1Values
+          }));
+        } catch (_) {}
+      }
+
+      function f1Cargar() {
+        f1Fecha.value = getTodayISO();
+        f1SyncFecha(true);
+        try {
+          const raw = localStorage.getItem(STORAGE_F1);
+          if (raw) {
+            const d = JSON.parse(raw);
+            if (d.fecha) f1Fecha.value = d.fecha;
+            f1SyncFecha(false);
+            if (d.dia !== undefined) f1Dia.value = d.dia;
+            if (d.hora !== undefined) f1Hora.value = d.hora;
+            if (d.jefeNombre !== undefined) f1JefeNombre.value = d.jefeNombre;
+            if (d.jefeCedula !== undefined) f1JefeCedula.value = d.jefeCedula;
+            if (d.supervisorNombre !== undefined) f1SupervisorNombre.value = d.supervisorNombre;
+            if (d.supervisorCedula !== undefined) f1SupervisorCedula.value = d.supervisorCedula;
+            if (typeof d.soloConCantidad === "boolean") f1SoloConCantidad.checked = d.soloConCantidad;
+            if (Array.isArray(d.customMaterials)) f1Custom = d.customMaterials;
+            if (d.values && typeof d.values === "object") f1Values = d.values;
+          }
+        } catch (_) {}
+        f1Render();
+      }
+
+      f1Fecha.addEventListener("change", () => { f1SyncFecha(true); f1Guardar(); });
+      [f1Dia, f1Hora, f1JefeNombre, f1JefeCedula, f1SupervisorNombre, f1SupervisorCedula].forEach((el) => el.addEventListener("input", f1Guardar));
+      f1SoloConCantidad.addEventListener("change", () => { f1Recalcular(); f1Guardar(); });
+
+      f1Body.addEventListener("input", (e) => {
+        const t = e.target;
+        const id = t.dataset.id;
+        if (!id) return;
+        if (!f1Values[id]) f1Values[id] = {};
+        if (t.classList.contains("f1-qty")) {
+          f1Values[id].qty = t.value;
+          f1Recalcular();
+          f1Guardar();
+        } else if (t.classList.contains("f1-obs")) {
+          f1Values[id].obs = t.value;
+          f1Guardar();
+        }
+      });
+
+      f1Body.addEventListener("change", (e) => {
+        if (!e.target.classList.contains("f1-unit")) return;
+        const id = e.target.dataset.id;
+        if (!f1Values[id]) f1Values[id] = {};
+        f1Values[id].unit = e.target.value;
+        const span = f1Body.querySelector(`.f1-unit-print[data-id="${CSS.escape(id)}"]`);
+        if (span) span.textContent = e.target.value;
+        f1Guardar();
+      });
+
+      f1Body.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-remove]");
+        if (!btn) return;
+        const id = btn.dataset.remove;
+        f1Custom = f1Custom.filter((m) => m.id !== id);
+        delete f1Values[id];
+        f1Render();
+        f1Guardar();
+      });
+
+      f1Body.addEventListener("keydown", (e) => {
+        const input = e.target;
+        if (!input.matches("input[data-row]")) return;
+        const row = Number(input.dataset.row);
+        const col = input.dataset.col;
+        let next = null;
+
+        if (e.key === "Enter" || e.key === "ArrowDown") {
+          e.preventDefault();
+          next = f1Body.querySelector(`input[data-col="${col}"][data-row="${row + 1}"]`);
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          next = f1Body.querySelector(`input[data-col="${col}"][data-row="${row - 1}"]`);
+        } else if (e.key === "ArrowRight" && col === "qty" && input.selectionStart === input.value.length) {
+          next = f1Body.querySelector(`input[data-col="obs"][data-row="${row}"]`);
+        } else if (e.key === "ArrowLeft" && col === "obs" && input.selectionStart === 0) {
+          next = f1Body.querySelector(`input[data-col="qty"][data-row="${row}"]`);
+        }
+
+        if (next) { next.focus(); next.select(); }
+      });
+
+      f1Body.addEventListener("focusin", (e) => {
+        if (e.target.matches("input.f1-qty")) e.target.select();
+      });
+
+      f1AddForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const name = f1NuevoMaterial.value.trim();
+        if (!name) return;
+        const unit = f1NuevaUnidad.value || "Kg";
+        const id = "custom-" + Date.now();
+        f1Custom.push({ id, name, unit });
+        f1Values[id] = { unit, qty: "", obs: "" };
+        f1NuevoMaterial.value = "";
+        f1Render();
+        f1Guardar();
+        const qtyInput = f1Body.querySelector(`input.f1-qty[data-id="${CSS.escape(id)}"]`);
+        if (qtyInput) qtyInput.focus();
+      });
+
+      document.getElementById("f1BtnLimpiar").addEventListener("click", () => {
+        if (!window.confirm("¿Limpiar las cantidades y observaciones?")) return;
+        Object.keys(f1Values).forEach((id) => { f1Values[id].qty = ""; f1Values[id].obs = ""; });
+        f1Render();
+        f1Guardar();
+      });
+
+      // ==================== FORMATO 2: PRODUCCIÓN ====================
+      const f2Body = document.getElementById("f2Body");
+      const f2Fecha = document.getElementById("f2Fecha");
+      const f2FechaPrint = document.getElementById("f2FechaPrint");
+      const f2Dia = document.getElementById("f2Dia");
+      const f2Hora = document.getElementById("f2Hora");
+      const f2JefeNombre = document.getElementById("f2JefeNombre");
+      const f2JefeCedula = document.getElementById("f2JefeCedula");
+      const f2SupervisorNombre = document.getElementById("f2SupervisorNombre");
+      const f2SupervisorCedula = document.getElementById("f2SupervisorCedula");
+      const f2TotalSolicitada = document.getElementById("f2TotalSolicitada");
+      const f2TotalProducida = document.getElementById("f2TotalProducida");
+
+      function f2SyncFecha(updateDay = false) {
+        f2FechaPrint.textContent = formatDDMMYYYY(f2Fecha.value);
+        if (updateDay) f2Dia.value = getDayName(f2Fecha.value);
+      }
+
+      function f2Render() {
+        const frag = document.createDocumentFragment();
+        let idx = 0;
+        CATALOGO_PRODUCCION.forEach((entry) => {
+          const tr = document.createElement("tr");
+          if (entry.type === "section") {
+            tr.className = "section-row";
+            tr.innerHTML = `<td>${entry.label}</td><td></td><td></td>`;
+          } else {
+            tr.className = "product-row";
+            tr.innerHTML = `
+              <td class="product-name"><span class="product-name-text">${esc(entry.name)}</span></td>
+              <td><input type="text" inputmode="numeric" autocomplete="off" class="cell-input qty f2-sol" data-id="${entry.id}" data-col="solicitada" data-row="${idx}" placeholder="0" aria-label="Solicitada ${esc(entry.name)}" /></td>
+              <td><input type="text" inputmode="numeric" autocomplete="off" class="cell-input qty f2-prod" data-id="${entry.id}" data-col="producida" data-row="${idx}" aria-label="Producida ${esc(entry.name)}" /></td>
+            `;
+            idx++;
+          }
+          frag.appendChild(tr);
+        });
+        f2Body.innerHTML = "";
+        f2Body.appendChild(frag);
+      }
+
+      function f2Recalcular() {
+        let sol = 0;
+        let prod = 0;
+        let hasProd = false;
+        f2Body.querySelectorAll(".f2-sol").forEach((i) => {
+          const v = parseNum(i.value);
+          if (!Number.isNaN(v) && v > 0) sol += v;
+        });
+        f2Body.querySelectorAll(".f2-prod").forEach((i) => {
+          if (i.value.trim() !== "") {
+            hasProd = true;
+            const v = parseNum(i.value);
+            if (!Number.isNaN(v) && v > 0) prod += v;
+          }
+        });
+        f2TotalSolicitada.textContent = formatNum(sol);
+        f2TotalProducida.textContent = hasProd ? formatNum(prod) : "";
+      }
+
+      function f2Guardar() {
+        const cantidades = {};
+        f2Body.querySelectorAll("input[data-id]").forEach((i) => {
+          const id = i.dataset.id;
+          if (!cantidades[id]) cantidades[id] = {};
+          cantidades[id][i.dataset.col] = i.value;
+        });
+        try {
+          localStorage.setItem(STORAGE_F2, JSON.stringify({
+            fecha: f2Fecha.value,
+            dia: f2Dia.value,
+            hora: f2Hora.value,
+            jefeNombre: f2JefeNombre.value,
+            jefeCedula: f2JefeCedula.value,
+            supervisorNombre: f2SupervisorNombre.value,
+            supervisorCedula: f2SupervisorCedula.value,
+            cantidades
+          }));
+        } catch (_) {}
+      }
+
+      function f2Cargar() {
+        f2Render();
+        f2Fecha.value = getTodayISO();
+        f2SyncFecha(true);
+        try {
+          const raw = localStorage.getItem(STORAGE_F2);
+          if (raw) {
+            const d = JSON.parse(raw);
+            if (d.fecha) f2Fecha.value = d.fecha;
+            f2SyncFecha(false);
+            if (d.dia !== undefined) f2Dia.value = d.dia;
+            if (d.hora !== undefined) f2Hora.value = d.hora;
+            if (d.jefeNombre !== undefined) f2JefeNombre.value = d.jefeNombre;
+            if (d.jefeCedula !== undefined) f2JefeCedula.value = d.jefeCedula;
+            if (d.supervisorNombre !== undefined) f2SupervisorNombre.value = d.supervisorNombre;
+            if (d.supervisorCedula !== undefined) f2SupervisorCedula.value = d.supervisorCedula;
+            if (d.cantidades) {
+              f2Body.querySelectorAll("input[data-id]").forEach((i) => {
+                const item = d.cantidades[i.dataset.id];
+                if (item && item[i.dataset.col] !== undefined) i.value = item[i.dataset.col];
+              });
+            }
+          }
+        } catch (_) {}
+        f2Recalcular();
+      }
+
+      f2Fecha.addEventListener("change", () => { f2SyncFecha(true); f2Guardar(); });
+      [f2Dia, f2Hora, f2JefeNombre, f2JefeCedula, f2SupervisorNombre, f2SupervisorCedula].forEach((el) => el.addEventListener("input", f2Guardar));
+      f2Body.addEventListener("input", (e) => {
+        if (e.target.matches("input[data-id]")) { f2Recalcular(); f2Guardar(); }
+      });
+
+      f2Body.addEventListener("keydown", (e) => {
+        const input = e.target;
+        if (!input.matches("input[data-row]")) return;
+        const row = Number(input.dataset.row);
+        const col = input.dataset.col;
+        let next = null;
+
+        if (e.key === "Enter" || e.key === "ArrowDown") {
+          e.preventDefault();
+          next = f2Body.querySelector(`input[data-col="${col}"][data-row="${row + 1}"]`);
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          next = f2Body.querySelector(`input[data-col="${col}"][data-row="${row - 1}"]`);
+        } else if (e.key === "ArrowRight" && col === "solicitada" && input.selectionStart === input.value.length) {
+          next = f2Body.querySelector(`input[data-col="producida"][data-row="${row}"]`);
+        } else if (e.key === "ArrowLeft" && col === "producida" && input.selectionStart === 0) {
+          next = f2Body.querySelector(`input[data-col="solicitada"][data-row="${row}"]`);
+        }
+
+        if (next) { next.focus(); next.select(); }
+      });
+
+      f2Body.addEventListener("focusin", (e) => {
+        if (e.target.matches("input[data-id]")) e.target.select();
+      });
+
+      document.getElementById("f2BtnLimpiar").addEventListener("click", () => {
+        if (!window.confirm("¿Limpiar las cantidades de producción?")) return;
+        f2Body.querySelectorAll("input[data-id]").forEach((i) => { i.value = ""; });
+        f2Recalcular();
+        f2Guardar();
+      });
+
+      // ==================== IMPRIMIR ====================
+      function imprimirActual() {
+        const prevTitle = document.title;
+        if (activeFormat === "formato1") {
+          f1SyncFecha(false);
+          f1Recalcular();
+          const f = formatDDMMYYYY(f1Fecha.value).replaceAll("/", "-");
+          if (f) document.title = `Alinalca_Mercancia_${f}`;
+        } else {
+          f2SyncFecha(false);
+          const f = formatDDMMYYYY(f2Fecha.value).replaceAll("/", "-");
+          if (f) document.title = `Alinalca_Produccion_${f}`;
+        }
+        window.print();
+        setTimeout(() => { document.title = prevTitle; }, 400);
+      }
+
+      document.getElementById("f1BtnImprimir").addEventListener("click", imprimirActual);
+      document.getElementById("f2BtnImprimir").addEventListener("click", imprimirActual);
+
+      f1Cargar();
+      f2Cargar();
+    })();
+  </script>
+</body>
+</html>
