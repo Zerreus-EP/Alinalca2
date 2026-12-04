@@ -1,0 +1,8 @@
+# Fotos de referencia internas (no subir a GitHub)
+WhatsApp Image*
+*.jpg
+*.jpeg
+
+# Archivos temporales del sistema
+.DS_Store
+Thumbs.db
